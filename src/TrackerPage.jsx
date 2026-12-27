@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Search } from "lucide-react";
 import NavBar from "./NavBar";
+import RouteMap from "./RouteMap";
 import { API_BASE } from "./api";
 
 const styles = `
@@ -11,17 +12,29 @@ const styles = `
     overflow: hidden;
     border-radius: var(--radius-lg);
     padding: clamp(32px, 6vw, 72px) clamp(22px, 5vw, 64px);
-    background: linear-gradient(125deg, #0f1b2b 0%, #1c3a62 55%, #193f68 100%);
+    background: linear-gradient(125deg, #0a1826 0%, #113049 60%, #153c58 100%);
     color: #fff;
   }
-  .tr-hero::before {
+  .tr-map { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .tr-map canvas { display: block; width: 100%; height: 100%; }
+  /* Keeps the headline and search readable over the map. */
+  .tr-map::after {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background: url('https://images.unsplash.com/photo-1519895609934-64e796e7f4c1?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
-    opacity: 0.2;
+    background: linear-gradient(90deg, rgba(10,24,38,0.86) 0%, rgba(10,24,38,0.72) 45%, rgba(10,24,38,0) 68%);
   }
+  .tr-map-clock, .tr-map-note {
+    position: absolute;
+    right: 20px;
+    z-index: 1;
+    font: 600 0.7rem ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(214,232,246,0.8);
+  }
+  .tr-map-clock { top: 16px; }
+  .tr-map-note { bottom: 14px; }
   .tr-label {
     display: inline-flex;
     align-items: center;
@@ -99,6 +112,10 @@ const styles = `
     .tr-info { grid-template-columns: 1fr 1fr; }
     .tr-panel { grid-column: 1 / -1; }
   }
+  @media (max-width: 899px) {
+    .tr-map::after { background: rgba(10,24,38,0.66); }
+    .tr-map-clock { display: none; }
+  }
   @media (max-width: 640px) {
     .tr-info, .tr-links { grid-template-columns: 1fr; }
     .tr-link-col, .tr-link-col + .tr-link-col { padding: 22px 0; border-left: 0; border-bottom: 1px solid var(--border); }
@@ -147,6 +164,7 @@ export default function TrackerPage() {
         <section className="section" style={{ paddingBottom: 0, paddingTop: "clamp(24px, 4vw, 48px)" }}>
           <div className="container">
             <div className="tr-hero">
+              <RouteMap searching={loading} />
               <span className="tr-label">Real-time Logistics Tracking</span>
               <h1 className="display">Track your <span>Global</span> Shipments</h1>
               <p>
