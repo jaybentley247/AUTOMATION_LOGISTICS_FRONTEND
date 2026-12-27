@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import NavBar from "./NavBar";
 import { API_BASE } from "./api";
-import { buildTimeline, formatDateTime } from "./shipmentStages";
+import { buildTimeline, formatDateTime, getLastLocation } from "./shipmentStages";
 import {
   ArrowLeft,
   Package,
@@ -79,6 +79,12 @@ const styles = `
   .sd-stage-time { font-size: 0.85rem; color: var(--text-3); margin-top: 4px; }
   .sd-stage-note { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger); font-size: 0.85rem; font-weight: 600; }
 
+  .sd-location { display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--info-soft); }
+  .sd-location svg { color: var(--info); flex-shrink: 0; margin-top: 2px; }
+  .sd-location-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--info); }
+  .sd-location-place { font-weight: 700; font-size: 1.05rem; color: var(--text); overflow-wrap: anywhere; }
+  .sd-location-meta { font-size: 0.85rem; color: var(--text-2); margin-top: 2px; }
+
   /* Stops nested under In Transit */
   .sd-stops { margin-top: 16px; border-left: 2px dashed var(--border-strong); padding-left: 18px; display: grid; gap: 14px; }
   .sd-stop { position: relative; }
@@ -143,6 +149,33 @@ const statusClass = (status) => {
   return "pill-info";
 };
 
+function CurrentLocation({ shipment }) {
+  const last = getLastLocation(shipment);
+  const { from, to } = shipment;
+  if (!last && !from && !to) return null;
+
+  let label = "On route";
+  let place = [from, to].filter(Boolean).join(" → ");
+  let meta = "The exact location will appear here once it is reported.";
+  if (last) {
+    label = last.departed ? "Last location" : "Current location";
+    place = last.place;
+    meta = `${last.departed ? "Departed" : "Reported"} ${formatDateTime(last.time)}`;
+    if (last.next) meta += ` · Heading to ${last.next}`;
+  }
+
+  return (
+    <div className="sd-location">
+      <MapPin size={18} />
+      <div>
+        <div className="sd-location-label">{label}</div>
+        <div className="sd-location-place">{place}</div>
+        <div className="sd-location-meta">{meta}</div>
+      </div>
+    </div>
+  );
+}
+
 function StopList({ stops }) {
   return (
     <div className="sd-stops">
@@ -191,6 +224,9 @@ function ShipmentTracker({ shipment }) {
               <div className="sd-stage-desc">{stage.desc}</div>
               {stage.time && (
                 <div className="sd-stage-time">{formatDateTime(stage.time)}</div>
+              )}
+              {stage.key === "transit" && stage.state === "current" && (
+                <CurrentLocation shipment={shipment} />
               )}
               {stage.note && (
                 <div className="sd-stage-note">

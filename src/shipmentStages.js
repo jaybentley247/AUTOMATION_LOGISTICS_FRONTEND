@@ -82,6 +82,35 @@ export function buildTimeline(shipment) {
   }));
 }
 
+// The latest location the admin reported, from stop arrivals/departures and
+// tracking updates. Null when nothing has been reported yet.
+export function getLastLocation(shipment) {
+  const stops = shipment.stops || [];
+  const reports = [];
+  stops.forEach((stop, i) => {
+    if (stop.status === "arrived") {
+      reports.push({ place: stop.location, time: stop.arrivedAt, departed: false });
+    } else if (stop.status === "departed") {
+      const next = stops.slice(i + 1).find((s) => s.status === "upcoming");
+      reports.push({
+        place: stop.location,
+        time: stop.departedAt,
+        departed: true,
+        next: next?.location || shipment.to || "",
+      });
+    }
+  });
+  for (const e of shipment.trackingEvents || []) {
+    if (e.type === "update" && e.location) {
+      reports.push({ place: e.location, time: e.time, departed: false });
+    }
+  }
+  return reports.reduce(
+    (latest, r) => (!latest || new Date(r.time) >= new Date(latest.time) ? r : latest),
+    null,
+  );
+}
+
 export function formatDateTime(iso) {
   if (!iso) return "";
   const date = new Date(iso);
